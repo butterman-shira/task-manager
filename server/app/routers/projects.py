@@ -1,19 +1,19 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from app.schemas.project import ProjectCreate
+from app.services import project_service
 
 router = APIRouter(prefix="/projects", tags=["projects"])
-
-projects = []
 
 
 @router.get("")
 def get_projects():
-    return projects
+    return project_service.get_projects()
 
 
 @router.post("", status_code=201)
 def create_project(project: ProjectCreate):
-    new_project = {"id": len(projects) + 1, **project.model_dump()}
-    projects.append(new_project)
-    return new_project
+    try:
+        return project_service.create_project(project)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error))
