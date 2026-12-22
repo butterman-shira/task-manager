@@ -1,34 +1,35 @@
-from contextlib import closing
-
-from app.database import get_connection
+from app.database import open_connection
 
 
 def to_dict(row):
     return {"id": row.id, "name": row.name, "description": row.description}
 
 
-def get_all():
-    with closing(get_connection()) as conn:
-        rows = conn.execute("SELECT id, name, description FROM projects").fetchall()
+async def get_all():
+    async with open_connection() as conn:
+        cursor = await conn.execute("SELECT id, name, description FROM projects")
+        rows = await cursor.fetchall()
         return [to_dict(row) for row in rows]
 
 
-def get_by_name(name):
-    with closing(get_connection()) as conn:
-        row = conn.execute(
+async def get_by_name(name):
+    async with open_connection() as conn:
+        cursor = await conn.execute(
             "SELECT id, name, description FROM projects WHERE name = ?", name
-        ).fetchone()
+        )
+        row = await cursor.fetchone()
         return to_dict(row) if row else None
 
 
-def add(name, description):
-    with closing(get_connection()) as conn:
-        row = conn.execute(
+async def add(name, description):
+    async with open_connection() as conn:
+        cursor = await conn.execute(
             """INSERT INTO projects (name, description)
                OUTPUT INSERTED.id, INSERTED.name, INSERTED.description
                VALUES (?, ?)""",
             name,
             description,
-        ).fetchone()
-        conn.commit()
+        )
+        row = await cursor.fetchone()
+        await conn.commit()
         return to_dict(row)
