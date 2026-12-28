@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
 from app.permissions import require_role
 from app.schemas.task import TaskCreate
@@ -14,7 +14,4 @@ async def get_tasks():
 
 @router.post("", status_code=201, dependencies=[Depends(require_role("admin"))])
 async def create_task(task: TaskCreate):
-    try:
-        return await task_service.create_task(task)
-    except LookupError as error:
-        raise HTTPException(status_code=404, detail=str(error))
+    return await task_service.create_task(task)
