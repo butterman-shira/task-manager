@@ -1,19 +1,21 @@
+from app.config import DB_NAME
 from app.database import get_connection
 
 conn = get_connection("master")
 conn.autocommit = True
-conn.execute("IF DB_ID('TaskManager') IS NULL CREATE DATABASE TaskManager")
+conn.execute(f"IF DB_ID('{DB_NAME}') IS NULL CREATE DATABASE {DB_NAME}")
 conn.close()
 
 conn = get_connection()
 conn.execute("""
     IF OBJECT_ID('projects') IS NULL
     CREATE TABLE projects (
-        id INT IDENTITY(1,1) Primary Key,
+        id INT IDENTITY(1,1) PRIMARY KEY,
         name NVARCHAR(100) NOT NULL UNIQUE,
         description NVARCHAR(1000) NOT NULL DEFAULT ''
     )
 """)
+
 conn.execute("""
     IF OBJECT_ID('users') IS NULL
     CREATE TABLE users (
@@ -57,4 +59,4 @@ conn.execute("""
 conn.commit()
 conn.close()
 
-print("המסד והטבלה מוכנים")
+print("המסד והטבלאות מוכנים")

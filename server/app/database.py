@@ -1,5 +1,7 @@
-import pyodbc
 import aioodbc
+import pyodbc
+
+from app.config import DB_NAME
 
 CONNECTION_STRING = (
     r"DRIVER={ODBC Driver 17 for SQL Server};"
@@ -8,9 +10,9 @@ CONNECTION_STRING = (
 )
 
 
-def get_connection(database="TaskManager"):
+def get_connection(database=DB_NAME):
     return pyodbc.connect(CONNECTION_STRING + f"DATABASE={database};")
 
 
 def open_connection():
-    return aioodbc.connect(dsn=CONNECTION_STRING + "DATABASE=TaskManager;")
+    return aioodbc.connect(dsn=CONNECTION_STRING + f"DATABASE={DB_NAME};")
