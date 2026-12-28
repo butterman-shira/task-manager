@@ -7,6 +7,7 @@ CONNECTION_STRING = (
     r"DRIVER={ODBC Driver 17 for SQL Server};"
     r"SERVER=(localdb)\MSSQLLocalDB;"
     r"Trusted_Connection=yes;"
+    r"MARS_Connection=yes;"
 )
 
 
