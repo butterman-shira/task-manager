@@ -16,12 +16,24 @@ def to_dict(row):
     return dict(zip(columns, row))
 
 
-async def get_all():
+FILTERS = {
+    "title": ("t.title LIKE ?", lambda value: f"%{value}%"),
+    "status": ("t.status = ?", lambda value: value),
+    "priority": ("t.priority = ?", lambda value: value),
+    "assignee_id": ("t.assignee_id = ?", lambda value: value),
+}
+
+
+async def get_all(filters):
+    active = {name: value for name, value in filters.items() if value is not None}
+    conditions = [FILTERS[name][0] for name in active]
+    params = [FILTERS[name][1](value) for name, value in active.items()]
+    where = " WHERE " + " AND ".join(conditions) if conditions else ""
+
     async with open_connection() as conn:
-        cursor = await conn.execute(SELECT_TASKS)
+        cursor = await conn.execute(SELECT_TASKS + where, *params)
         rows = await cursor.fetchall()
         return [to_dict(row) for row in rows]
-
 
 async def get_by_id(task_id):
     async with open_connection() as conn:

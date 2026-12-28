@@ -1,15 +1,22 @@
-from fastapi import APIRouter, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
 
 from app.permissions import require_role
-from app.schemas.task import TaskCreate
+from app.schemas.task import TaskCreate, TaskFilters
 from app.services import task_service
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 
 @router.get("")
-async def get_tasks():
-    return await task_service.get_tasks()
+async def get_tasks(filters: Annotated[TaskFilters, Query()]):
+    return await task_service.get_tasks(filters)
+
+
+@router.get("/my")
+async def get_my_tasks(user: dict = Depends(require_role("developer"))):
+    return await task_service.get_tasks(TaskFilters(assignee_id=int(user["sub"])))
 
 
 @router.post("", status_code=201, dependencies=[Depends(require_role("admin"))])
