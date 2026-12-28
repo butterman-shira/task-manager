@@ -90,3 +90,14 @@ async def approve(task_id):
            WHERE id = ? AND status = 'done'""",
         task_id,
     )
+
+async def edit(task_id, task):
+    return await update(
+        """UPDATE tasks SET title = ?, description = ?, priority = ?, due_date = ?
+           WHERE id = ? AND status <> 'done' AND status <> 'closed'""",
+        task.title,
+        task.description,
+        task.priority,
+        task.due_date,
+        task_id,
+    )

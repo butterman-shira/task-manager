@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.permissions import require_role
 from app.schemas.comment import CommentCreate
-from app.schemas.task import TaskCreate, TaskFilters
+from app.schemas.task import TaskCreate, TaskFilters, TaskUpdate
 from app.services import comment_service, task_service
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -50,3 +50,7 @@ async def add_comment(
     user: dict = Depends(require_role("developer", "admin")),
 ):
     return await comment_service.add_comment(task_id, int(user["sub"]), comment)
+
+@router.put("/{task_id}", dependencies=[Depends(require_role("admin"))])
+async def edit_task(task_id: int, task: TaskUpdate):
+    return await task_service.edit_task(task_id, task)

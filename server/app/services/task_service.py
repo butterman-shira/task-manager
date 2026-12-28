@@ -1,7 +1,6 @@
 from app.errors import ConflictError, NotFoundError
 from app.repositories import project_repository, task_repository
-from app.schemas.task import TaskCreate, TaskFilters
-
+from app.schemas.task import TaskCreate, TaskFilters, TaskUpdate
 async def get_tasks(filters: TaskFilters):
     return await task_repository.get_all(filters.model_dump())
 
@@ -35,4 +34,10 @@ async def approve_task(task_id):
     await get_task(task_id)
     if not await task_repository.approve(task_id):
         raise ConflictError("אפשר לאשר רק משימה שהסתיימה")
+    return await get_task(task_id)
+
+async def edit_task(task_id, task: TaskUpdate):
+    await get_task(task_id)
+    if not await task_repository.edit(task_id, task):
+        raise ConflictError("אפשר לערוך רק משימה שעוד לא הסתיימה")
     return await get_task(task_id)
