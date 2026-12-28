@@ -40,3 +40,11 @@ async def add(username, full_name, password_hash, role):
         row = await cursor.fetchone()
         await conn.commit()
         return to_dict(row)
+
+async def get_password_hash(username):
+    async with open_connection() as conn:
+        cursor = await conn.execute(
+            "SELECT password_hash FROM users WHERE username = ?", username
+        )
+        row = await cursor.fetchone()
+        return row.password_hash if row else None

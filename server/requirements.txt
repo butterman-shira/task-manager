@@ -1,3 +1,8 @@
 fastapi
 uvicorn
 pyodbc
+aioodbc
+bcrypt
+PyJWT
+python-dotenv
+python-multipart
