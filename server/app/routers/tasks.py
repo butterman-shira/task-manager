@@ -3,8 +3,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from app.permissions import require_role
+from app.schemas.comment import CommentCreate
 from app.schemas.task import TaskCreate, TaskFilters
-from app.services import task_service
+from app.services import comment_service, task_service
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -36,3 +37,16 @@ async def finish_task(task_id: int, user: dict = Depends(require_role("developer
 @router.patch("/{task_id}/approve", dependencies=[Depends(require_role("admin"))])
 async def approve_task(task_id: int):
     return await task_service.approve_task(task_id)
+
+@router.get("/{task_id}/comments")
+async def get_comments(task_id: int):
+    return await comment_service.get_comments(task_id)
+
+
+@router.post("/{task_id}/comments", status_code=201)
+async def add_comment(
+    task_id: int,
+    comment: CommentCreate,
+    user: dict = Depends(require_role("developer", "admin")),
+):
+    return await comment_service.add_comment(task_id, int(user["sub"]), comment)
