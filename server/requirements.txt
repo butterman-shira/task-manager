@@ -6,3 +6,7 @@ bcrypt
 PyJWT
 python-dotenv
 python-multipart
+pandas
+numpy
+matplotlib
+ipykernel
