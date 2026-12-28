@@ -8,3 +8,8 @@ class UserCreate(BaseModel):
     full_name: str = Field(min_length=2, max_length=80)
     password: str = Field(min_length=8, max_length=36)
     role: Literal["admin", "developer", "viewer"] = "viewer"
+
+
+class UserUpdate(BaseModel):
+    full_name: str = Field(min_length=2, max_length=80)
+    role: Literal["admin", "developer", "viewer"]

@@ -48,3 +48,33 @@ async def get_password_hash(username):
         )
         row = await cursor.fetchone()
         return row.password_hash if row else None
+
+
+async def update(user_id, full_name, role):
+    async with open_connection() as conn:
+        cursor = await conn.execute(
+            "UPDATE users SET full_name = ?, role = ? WHERE id = ?",
+            full_name,
+            role,
+            user_id,
+        )
+        await conn.commit()
+        return cursor.rowcount == 1
+
+
+async def delete(user_id):
+    async with open_connection() as conn:
+        await conn.execute(
+            """UPDATE tasks SET status = 'open'
+               WHERE assignee_id = ? AND status = 'in_progress'""",
+            user_id,
+        )
+        await conn.execute(
+            "UPDATE tasks SET assignee_id = NULL WHERE assignee_id = ?", user_id
+        )
+        await conn.execute(
+            "UPDATE comments SET user_id = NULL WHERE user_id = ?", user_id
+        )
+        cursor = await conn.execute("DELETE FROM users WHERE id = ?", user_id)
+        await conn.commit()
+        return cursor.rowcount == 1
