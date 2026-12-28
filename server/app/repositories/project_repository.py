@@ -21,6 +21,15 @@ async def get_by_name(name):
         return to_dict(row) if row else None
 
 
+async def get_by_id(project_id):
+    async with open_connection() as conn:
+        cursor = await conn.execute(
+            "SELECT id, name, description FROM projects WHERE id = ?", project_id
+        )
+        row = await cursor.fetchone()
+        return to_dict(row) if row else None
+
+
 async def add(name, description):
     async with open_connection() as conn:
         cursor = await conn.execute(
