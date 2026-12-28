@@ -3,7 +3,7 @@ from app.database import open_connection
 SELECT_TASKS = """
     SELECT t.id, t.title, t.description, t.priority, t.status,
            t.due_date, t.created_at, t.closed_at,
-           t.project_id, p.name AS project_name,
+           t.project_id, p.name AS project_name, p.is_closed AS project_closed,
            t.assignee_id, u.full_name AS assignee_name
     FROM tasks t
     JOIN projects p ON p.id = t.project_id

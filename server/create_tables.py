@@ -56,6 +56,10 @@ conn.execute("""
         created_at DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
     )
 """)
+conn.execute("""
+    IF COL_LENGTH('projects', 'is_closed') IS NULL
+    ALTER TABLE projects ADD is_closed BIT NOT NULL DEFAULT 0
+""")
 conn.commit()
 conn.close()
 

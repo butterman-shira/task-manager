@@ -1,5 +1,6 @@
+from pathlib import Path
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import OAuth2PasswordBearer
 from app.routers.tasks import router as tasks_router
 from app.middlewares.auth import auth_middleware
@@ -29,3 +30,10 @@ app.include_router(reports_router, dependencies=protected)
 @app.get("/health")
 def check_health():
     return {"status": "ok"}
+
+CLIENT_PAGE = Path(__file__).resolve().parents[2] / "client" / "index.html"
+
+
+@app.get("/", include_in_schema=False)
+async def client_page():
+    return FileResponse(CLIENT_PAGE)

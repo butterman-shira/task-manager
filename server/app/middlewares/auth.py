@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 
 from app.security import decode_token
 
-PUBLIC_PATHS = {"/login", "/health", "/docs", "/openapi.json"}
+PUBLIC_PATHS = {"/", "/login", "/health", "/docs", "/openapi.json"}
 
 
 async def auth_middleware(request: Request, call_next):

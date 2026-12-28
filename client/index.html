@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מסלול – ניהול משימות</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232c5a48'/><path d='M7 16h18' stroke='white' stroke-width='3'/><circle cx='9' cy='16' r='4' fill='%23e3a32b'/><circle cx='23' cy='16' r='4' fill='white'/></svg>">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap">
+<style>
+/* ---------- צבעים ---------- */
+:root {
+  --ground: #ecefe8; --surface: #ffffff; --soft: #f5f7f2;
+  --ink: #23302a; --muted: #5b6a62; --line: #cfd6cb;
+  --primary: #2c5a48; --on-primary: #ffffff; --danger: #b23b22;
+  --open: #7d69b5; --in_progress: #c98610; --done: #2f7fa3; --closed: #2f7d57;
+  --body: "Assistant", "Segoe UI", Arial, sans-serif;
+  --title: "Secular One", "Segoe UI", Arial, sans-serif;
+}
+[data-theme="dark"] {
+  --ground: #18211d; --surface: #222e29; --soft: #1d2723;
+  --ink: #e8eee9; --muted: #a3b2a9; --line: #3a4942;
+  --primary: #8fd0b1; --on-primary: #14241c; --danger: #f0917b;
+  --open: #b3a2e4; --in_progress: #edb74d; --done: #7fc4e2; --closed: #7fd0a3;
+}
+
+/* ---------- בסיס ---------- */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 16px/1.5 var(--body); }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: var(--title); font-weight: 400; line-height: 1.2; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--in_progress); outline-offset: 2px; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 14px; font-weight: 600; }
+.btn:hover { border-color: var(--ink); }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .55; cursor: wait; }
+.btn.main { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.btn.danger { color: var(--danger); }
+.btn.quiet { background: none; border-color: transparent; }
+.btn.quiet:hover { background: var(--soft); }
+
+.field { display: grid; gap: 4px; font-weight: 600; font-size: 15px; }
+.field small { font-weight: 400; color: var(--muted); }
+input, select, textarea { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 8px 11px; width: 100%; font-weight: 400; }
+textarea { resize: vertical; min-height: 84px; }
+.error { color: var(--danger); font-weight: 600; min-height: 1.5em; }
+
+/* ---------- התחברות ---------- */
+#login { min-height: 100vh; display: grid; place-content: center; padding: 24px; justify-items: center; gap: 30px; }
+#login h1 { font-size: clamp(34px, 6vw, 54px); text-align: center; }
+#login form { background: var(--surface); padding: 26px; border-radius: 14px; width: min(380px, 100%); display: grid; gap: 15px; }
+.route { display: flex; align-items: flex-start; width: min(540px, 88vw); }
+.route span { flex: 1; text-align: center; position: relative; padding-top: 28px; font-weight: 600; font-size: 15px; }
+.route span::before { content: ""; position: absolute; top: 9px; right: 50%; width: 100%; height: 4px; background: var(--line); }
+.route span:last-child::before { right: auto; width: 0; }
+.route span:not(:last-child)::before { right: auto; left: -50%; }
+.route span::after { content: ""; position: absolute; top: 0; left: calc(50% - 11px); width: 22px; height: 22px; border-radius: 50%; background: var(--ground); border: 5px solid var(--c); }
+
+/* ---------- מסגרת ---------- */
+header.top { background: var(--primary); color: var(--on-primary); display: flex; align-items: center; gap: 8px 22px; padding: 10px 26px; flex-wrap: wrap; }
+.brand { font: 400 24px var(--title); background: none; border: 0; padding: 0; }
+nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+nav button, header.top .plain { background: none; border: 0; border-radius: 8px; padding: 6px 13px; font-weight: 600; }
+nav button:hover, header.top .plain:hover { background: rgb(127 127 127 / .28); }
+nav button[aria-current="page"] { background: var(--ground); color: var(--ink); }
+.me { font-weight: 600; }
+main { padding: 24px 26px 32px; max-width: 1500px; margin: auto; }
+.head { display: flex; justify-content: space-between; align-items: end; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.head h1 { font-size: 32px; }
+.head p { color: var(--muted); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+[data-theme="dark"] header.top { background: #24463a; color: #e8eee9; }
+
+/* ---------- סינון ---------- */
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
+.filters input[type="search"] { flex: 2 1 230px; width: auto; }
+.filters select { flex: 1 1 140px; width: auto; }
+.mine { display: flex; align-items: center; gap: 7px; font-weight: 600; padding: 0 8px; }
+.mine input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+/* ---------- הלוח: ארבע תחנות על קו אחד ---------- */
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 18px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
+.lane { scroll-snap-align: start; min-width: 0; }
+.lane-head { position: relative; padding-top: 34px; margin-bottom: 12px; }
+.lane-head::before { content: ""; position: absolute; top: 10px; inset-inline: 0 -18px; height: 5px; background: var(--c); }
+.lane:last-child .lane-head::before { inset-inline-end: auto; width: 24px; }
+.lane-head::after { content: ""; position: absolute; top: 0; inset-inline-start: 0; width: 25px; height: 25px; border-radius: 50%; background: var(--ground); border: 6px solid var(--c); }
+.lane-head h2 { font-size: 20px; display: flex; justify-content: space-between; }
+.lane-head h2 span { color: var(--c); }
+.lane-head p { color: var(--muted); font-size: 14px; }
+.cards { display: grid; gap: 9px; align-content: start; max-height: max(340px, calc(100vh - 350px)); overflow-y: auto; padding: 3px; }
+.card { background: var(--surface); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; border: 1px solid transparent; }
+.card:hover { border-color: var(--c); }
+.card.arrived { animation: arrive .5s ease-out; }
+@keyframes arrive { 40% { transform: scale(1.04); border-color: var(--c); } }
+.card-title { background: none; border: 0; padding: 0; text-align: start; font-weight: 700; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.card-title:hover { text-decoration: underline; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 14px; }
+.late { color: var(--danger); font-weight: 700; }
+.priority { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.priority i { display: inline-flex; gap: 2px; align-items: end; }
+.priority i b { width: 4px; background: var(--line); border-radius: 1px; }
+.priority i b:nth-child(1) { height: 6px; } .priority i b:nth-child(2) { height: 9px; } .priority i b:nth-child(3) { height: 12px; }
+.priority i b.on { background: currentColor; }
+.priority.high { color: var(--danger); }
+.card-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card-foot .btn { padding: 4px 12px; font-size: 15px; }
+.person { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; }
+.avatar { width: 27px; height: 27px; border-radius: 50%; display: grid; place-content: center; background: var(--ink); color: var(--ground); font-size: 12px; font-weight: 700; }
+.empty { color: var(--muted); border: 2px dashed var(--line); border-radius: 10px; padding: 20px 14px; text-align: center; font-size: 15px; }
+
+/* ---------- פרויקטים, דוח ומשתמשים ---------- */
+.list { background: var(--surface); border-radius: 12px; overflow-x: auto; }
+.row { display: grid; align-items: center; gap: 14px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.row:last-child { border: 0; }
+.row.project { grid-template-columns: minmax(0, 1fr) 200px 300px; }
+.row.user { grid-template-columns: minmax(160px, 1fr) 190px 180px; }
+.row h3 { font-size: 17px; }
+.row.shut h3, .row.shut p { color: var(--muted); }
+.tag { font-size: 14px; font-weight: 600; border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; margin-inline-start: 8px; }
+.row p { color: var(--muted); font-size: 15px; }
+.bar { height: 8px; background: var(--ground); border-radius: 4px; overflow: hidden; }
+.bar div { height: 100%; background: var(--closed); }
+.report { background: var(--surface); border-radius: 12px; padding: 28px; display: grid; gap: 30px; }
+.report > p { font-size: clamp(20px, 2.6vw, 28px); line-height: 1.5; max-width: 34em; }
+.report strong { font: 400 1.45em var(--title); color: var(--primary); }
+.split { display: flex; height: 54px; gap: 3px; border-radius: 8px; overflow: hidden; }
+.split div { background: var(--c); min-width: 6px; transform-origin: right; animation: grow .7s ease-out; }
+@keyframes grow { from { transform: scaleX(0); } }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.legend i { width: 14px; height: 14px; border-radius: 50%; border: 4px solid var(--c); }
+
+/* ---------- חלונות ---------- */
+dialog { border: 0; border-radius: 14px; background: var(--surface); color: var(--ink); padding: 0; width: min(560px, calc(100vw - 28px)); max-height: 88vh; box-shadow: 0 24px 70px rgb(15 30 22 / .35); }
+dialog[open] { animation: pop .22s cubic-bezier(.2, 1.4, .5, 1); }
+@keyframes pop { from { transform: scale(.94) translateY(12px); opacity: 0; } }
+dialog::backdrop { background: rgb(20 32 26 / .5); }
+.sheet { padding: 24px; display: grid; gap: 15px; }
+.sheet h2 { font-size: 24px; overflow-wrap: anywhere; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.desc { white-space: pre-wrap; overflow-wrap: anywhere; }
+.comments { display: grid; gap: 8px; max-height: 210px; overflow-y: auto; }
+.comment { background: var(--soft); border-radius: 4px 12px 12px 12px; padding: 9px 13px; overflow-wrap: anywhere; }
+.comment small { color: var(--muted); display: block; }
+.say { display: flex; gap: 8px; }
+
+/* ---------- הודעות קופצות ---------- */
+#toasts { position: fixed; bottom: 22px; inset-inline-start: 22px; display: grid; gap: 8px; border: 0; padding: 0; margin: 0; background: none; inset-block-start: auto; inset-inline-end: auto; overflow: visible; }
+.toast { background: var(--ink); color: var(--ground); padding: 11px 18px; border-radius: 10px; font-weight: 600; max-width: 380px; animation: pop .25s cubic-bezier(.2, 1.4, .5, 1); }
+.toast.bad { background: var(--danger); color: var(--surface); }
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+
+@media (max-width: 700px) {
+  header.top, main { padding-inline: 16px; }
+  .board { grid-auto-columns: 82%; }
+  nav { order: 5; flex-basis: 100%; }
+  .me { margin-inline-start: auto; }
+  .cards { max-height: none; }
+  .row.project, .row.user { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::view-transition-group(*) { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+  <h1>כל משימה בדרך ליעד</h1>
+  <div class="route" aria-hidden="true">
+    <span style="--c:var(--open)">ממתינה</span><span style="--c:var(--in_progress)">בעבודה</span><span style="--c:var(--done)">לאישור</span><span style="--c:var(--closed)">נסגרה</span>
+  </div>
+  <form id="login-form">
+    <label class="field">שם משתמש <input name="username" autocomplete="username" dir="ltr" required></label>
+    <label class="field">סיסמה <input name="password" type="password" autocomplete="current-password" dir="ltr" required></label>
+    <p class="error" id="login-error" role="alert"></p>
+    <button class="btn main">התחברות</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header class="top">
+    <button class="brand" id="brand" title="מסלול">מסלול</button>
+    <nav id="nav" aria-label="ראשי"></nav>
+    <span class="me" id="me"></span>
+    <button class="plain" id="theme">מצב כהה</button>
+    <button class="plain" id="logout">התנתקות</button>
+  </header>
+  <main id="view"></main>
+</div>
+
+<dialog id="dialog"></dialog>
+<div id="toasts" popover="manual" role="status"></div>
+<canvas id="confetti" hidden></canvas>
+
+<script>
+"use strict";
+
+/* ==================== תקשורת עם השרת ====================
+   כל הבקשות עוברות דרך הפונקציה api, שעושה שלושה דברים:
+   1. מצרפת את הטוקן לכותרת Authorization
+   2. שולחת את הנתונים כ-JSON
+   3. מתרגמת שגיאה של השרת להודעה ברורה                      */
+
+const storage = {
+  get(key) { try { return sessionStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { sessionStorage.setItem(key, value); } catch { /* אין גישה לאחסון */ } },
+  remove(key) { try { sessionStorage.removeItem(key); } catch { /* אין גישה לאחסון */ } },
+};
+let token = storage.get("token");
+
+async function api(method, path, data) {
+  const options = { method, headers: { Authorization: `Bearer ${token}` } };
+  if (data !== undefined) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(data);
+  }
+
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch {
+    throw new Error("אין חיבור לשרת. כדאי לבדוק שהוא פועל");
+  }
+
+  if (response.status === 401) {
+    logout("ההתחברות הסתיימה, יש להתחבר מחדש");
+    throw new Error("יש להתחבר מחדש");
+  }
+  if (!response.ok) throw new Error(await errorMessage(response));
+  return response.status === 204 ? null : response.json();
+}
+
+const FIELD_NAMES = {
+  title: "כותרת: לפחות 2 תווים", name: "שם: יש למלא",
+  username: "שם משתמש: 3-30 תווים, אותיות קטנות באנגלית, ספרות או קו תחתון",
+  full_name: "שם מלא: לפחות 2 תווים", password: "סיסמה: 8 עד 36 תווים",
+  due_date: "תאריך יעד לא תקין", content: "אי אפשר לשלוח הערה ריקה",
+};
+
+async function errorMessage(response) {
+  const body = await response.json().catch(() => ({}));
+  if (typeof body.detail === "string") return body.detail;
+  if (Array.isArray(body.detail)) {
+    return body.detail.map((error) => FIELD_NAMES[error.loc.at(-1)] || "אחד השדות לא תקין").join(". ");
+  }
+  return "משהו השתבש בשרת. הפרטים נמצאים בטרמינל שלו";
+}
+
+async function login(username, password) {
+  // ההתחברות נשלחת כטופס ולא כ-JSON, כי כך OAuth2PasswordRequestForm מצפה לקבל אותה
+  const response = await fetch("/login", { method: "POST", body: new URLSearchParams({ username, password }) });
+  if (!response.ok) throw new Error(await errorMessage(response));
+  token = (await response.json()).access_token;
+  storage.set("token", token);
+}
+
+function readToken() {
+  // החלק האמצעי של JWT הוא JSON בקידוד base64, וכל אחד יכול לקרוא אותו
+  try {
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const bytes = Uint8Array.from(atob(part), (char) => char.charCodeAt(0));
+    const payload = JSON.parse(new TextDecoder().decode(bytes));
+    return payload.exp * 1000 > Date.now() ? payload : null;
+  } catch { return null; }
+}
+
+/* ==================== קבועים ומצב ==================== */
+
+const STATUS = {
+  open: { name: "ממתינות", hint: "מחכות למפתח" },
+  in_progress: { name: "בעבודה", hint: "מישהו כבר על זה" },
+  done: { name: "לאישור", hint: "הסתיימו, מחכות למנהל" },
+  closed: { name: "נסגרו", hint: "אושרו והושלמו" },
+};
+const PRIORITY = { low: "נמוכה", medium: "בינונית", high: "גבוהה" };
+const ROLE = { admin: "מנהל", developer: "מפתח", viewer: "צופה" };
+
+let me = null;
+let view = "board";
+let projects = [];
+let tasks = [];
+let assignees = new Map();
+let filters = {};
+let requestNumber = 0;
+
+/* ==================== עזרים ==================== */
+
+const $ = (id) => document.getElementById(id);
+
+// יוצרת אלמנט. טקסט נכנס תמיד כטקסט ולא כ-HTML, וכך אי אפשר להזריק קוד לדף
+function h(tag, props = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key.startsWith("on")) element.addEventListener(key.slice(2), value);
+    else if (key === "style") element.style.cssText = value;
+    else if (key in element && key !== "list") element[key] = value;
+    else element.setAttribute(key, value);
+  }
+  element.append(...children.flat().filter((child) => child !== null && child !== undefined && child !== false));
+  return element;
+}
+
+const isRole = (...roles) => roles.includes(me.role);
+const showDate = (value) => new Date(`${value}T00:00`).toLocaleDateString("he-IL", { day: "numeric", month: "short", year: "numeric" });
+// השרת שומר שעון עולמי. האות Z אומרת לדפדפן להמיר אותו לשעון המקומי
+const showTime = (value) => new Date(`${value}Z`).toLocaleString("he-IL", { dateStyle: "medium", timeStyle: "short" });
+const initials = (name) => name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("");
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function isLate(task) {
+  const now = new Date();
+  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  return task.due_date && task.due_date < today && ["open", "in_progress"].includes(task.status);
+}
+
+function toast(message, bad = false) {
+  const item = h("div", { className: bad ? "toast bad" : "toast" }, message);
+  const box = $("toasts");
+  // הסתרה והצגה מחדש מעלות את ההודעה מעל חלון פתוח
+  if (box.hidePopover) { try { box.hidePopover(); } catch { /* כבר מוסתר */ } box.showPopover(); }
+  box.append(item);
+  setTimeout(() => item.remove(), bad ? 6000 : 3500);
+}
+
+// מריצה פעולה, נועלת את הכפתור בזמן ההמתנה ומציגה שגיאה אם יש
+async function run(button, action) {
+  if (button) button.disabled = true;
+  try { await action(); }
+  catch (error) { toast(error.message, true); }
+  finally { if (button) button.disabled = false; }
+}
+
+function confetti() {
+  if (reducedMotion()) return;
+  const canvas = $("confetti");
+  canvas.hidden = false;
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+  const pen = canvas.getContext("2d");
+  const styles = getComputedStyle(document.documentElement);
+  const colors = Object.keys(STATUS).map((status) => styles.getPropertyValue(`--${status}`));
+  const pieces = Array.from({ length: 130 }, () => ({
+    x: innerWidth / 2, y: innerHeight * 0.65, vx: (Math.random() - 0.5) * 20, vy: -8 - Math.random() * 14,
+    size: 6 + Math.random() * 7, turn: Math.random() * 6, color: colors[Math.floor(Math.random() * colors.length)],
+  }));
+  const start = performance.now();
+  (function frame(now) {
+    pen.clearRect(0, 0, canvas.width, canvas.height);
+    for (const piece of pieces) {
+      piece.x += piece.vx; piece.y += piece.vy; piece.vy += 0.42; piece.vx *= 0.985; piece.turn += 0.12;
+      pen.save(); pen.translate(piece.x, piece.y); pen.rotate(piece.turn);
+      pen.fillStyle = piece.color; pen.fillRect(-piece.size / 2, -piece.size / 4, piece.size, piece.size / 2); pen.restore();
+    }
+    if (now - start < 2300) requestAnimationFrame(frame); else canvas.hidden = true;
+  })(start);
+}
+
+function options(entries, selected) {
+  return entries.map(([value, label]) => h("option", { value, selected: String(value) === String(selected ?? "") }, label));
+}
+
+/* ==================== חלונות ==================== */
+
+const dialog = $("dialog");
+function openDialog(...content) {
+  dialog.replaceChildren(...content);
+  if (!dialog.open) dialog.showModal();
+}
+dialog.addEventListener("click", (event) => { if (event.target === dialog && !dialog.querySelector("form.edit")) dialog.close(); });
+
+function formDialog(title, fields, submitText, onSubmit) {
+  const error = h("p", { className: "error", role: "alert" });
+  const submit = h("button", { className: "btn main" }, submitText);
+  const form = h("form", { className: "sheet edit" }, h("h2", {}, title), fields, error,
+    h("div", { className: "actions" }, submit, h("button", { className: "btn", type: "button", onclick: () => dialog.close() }, "ביטול")));
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    error.textContent = "";
+    try { await onSubmit(Object.fromEntries(new FormData(form))); }
+    catch (problem) { error.textContent = problem.message; }
+    finally { submit.disabled = false; }
+  });
+  openDialog(form);
+}
+
+function confirmDialog(title, text, actionText, action) {
+  openDialog(h("div", { className: "sheet" }, h("h2", {}, title), h("p", {}, text),
+    h("div", { className: "actions" },
+      h("button", { className: "btn danger", onclick: (event) => run(event.currentTarget, async () => { await action(); dialog.close(); }) }, actionText),
+      h("button", { className: "btn", onclick: () => dialog.close() }, "ביטול"))));
+}
+
+/* ==================== לוח המשימות ==================== */
+
+async function loadTasks() {
+  const number = ++requestNumber;
+  const query = new URLSearchParams();
+  for (const name of ["title", "status", "priority", "assignee_id"]) if (filters[name]) query.set(name, filters[name]);
+  const result = await api("GET", `/tasks?${query}`);
+  if (number !== requestNumber) return false; // כבר נשלח חיפוש חדש יותר
+  tasks = result;
+  for (const task of tasks) if (task.assignee_id) assignees.set(task.assignee_id, task.assignee_name);
+  return true;
+}
+
+function greeting() {
+  const hour = new Date().getHours();
+  return hour < 5 ? "לילה טוב" : hour < 12 ? "בוקר טוב" : hour < 17 ? "צהריים טובים" : hour < 21 ? "ערב טוב" : "לילה טוב";
+}
+
+function headline() {
+  const active = tasks.filter((task) => !task.project_closed);
+  const count = (status) => active.filter((task) => task.status === status).length;
+  const mine = active.filter((task) => task.assignee_id === Number(me.sub) && task.status === "in_progress").length;
+  if (isRole("admin")) return count("done") ? `משימות שמחכות לאישור: ${count("done")}` : "אין משימות שמחכות לאישור";
+  if (isRole("developer")) return mine ? `משימות בעבודה אצלך: ${mine}` : `אין משימות בעבודה אצלך. פנויות לקחת: ${count("open")}`;
+  return `משימות פעילות: ${active.length}`;
+}
+
+async function showBoard() {
+  await loadTasks();
+  let timer;
+  const change = (name) => (event) => {
+    filters[name] = event.target.value;
+    clearTimeout(timer);
+    timer = setTimeout(() => run(null, refreshBoard), name === "title" ? 300 : 0);
+  };
+
+  $("view").replaceChildren(
+    h("div", { className: "head" },
+      h("div", {}, h("h1", {}, `${greeting()}, ${me.username}`), h("p", { id: "headline" })),
+      isRole("admin") && h("div", { className: "actions" }, h("button", { className: "btn main", title: "קיצור: N", onclick: () => taskForm() }, "משימה חדשה"))),
+    h("div", { className: "filters", role: "search" },
+      h("input", { type: "search", id: "search", placeholder: "חיפוש לפי כותרת", ariaLabel: "חיפוש לפי כותרת", value: filters.title || "", oninput: change("title") }),
+      h("select", { ariaLabel: "פרויקט", onchange: change("project") }, options([["", "כל הפרויקטים"], ...projects.map((project) => [project.id, project.is_closed ? `${project.name} (סגור)` : project.name])], filters.project)),
+      h("select", { ariaLabel: "סטטוס", onchange: change("status") }, options([["", "כל הסטטוסים"], ...Object.entries(STATUS).map(([key, status]) => [key, status.name])], filters.status)),
+      h("select", { ariaLabel: "עדיפות", onchange: change("priority") }, options([["", "כל העדיפויות"], ...Object.entries(PRIORITY)], filters.priority)),
+      h("select", { ariaLabel: "אחראי", id: "assignee", onchange: change("assignee_id") }),
+      isRole("developer") && h("label", { className: "mine" },
+        h("input", { type: "checkbox", checked: filters.assignee_id === me.sub, onchange: (event) => { filters.assignee_id = event.target.checked ? me.sub : ""; run(null, refreshBoard); } }), "רק שלי"),
+      h("button", { className: "btn quiet", onclick: () => { filters = {}; run(null, showBoard); } }, "ניקוי")),
+    h("div", { className: "board", id: "board" }));
+  drawBoard();
+}
+
+async function refreshBoard(movedId) {
+  if (!(await loadTasks())) return;
+  const oldCard = document.querySelector(`[data-task="${movedId}"]`);
+  if (!movedId || !oldCard || !document.startViewTransition || reducedMotion()) return drawBoard(movedId);
+
+  // הכרטיס "נוסע" מהתחנה הישנה לחדשה
+  oldCard.style.viewTransitionName = "moving-card";
+  document.startViewTransition(() => {
+    drawBoard(movedId);
+    const newCard = document.querySelector(`[data-task="${movedId}"]`);
+    if (newCard) { newCard.scrollIntoView({ block: "nearest", inline: "nearest" }); newCard.style.viewTransitionName = "moving-card"; }
+  }).finished.then(() => {
+    const card = document.querySelector(`[data-task="${movedId}"]`);
+    if (card) card.style.viewTransitionName = "";
+  });
+}
+
+function drawBoard(movedId) {
+  if (!$("board")) return;
+  const scroll = Object.fromEntries([...document.querySelectorAll(".cards")].map((list) => [list.dataset.status, list.scrollTop]));
+  // משימות של פרויקט סגור מוצגות רק כשבוחרים אותו במפורש
+  const visible = tasks.filter((task) => (filters.project ? task.project_id === Number(filters.project) : !task.project_closed));
+  const shown = Object.keys(STATUS).filter((status) => !filters.status || status === filters.status);
+  const filtered = Object.values(filters).some(Boolean);
+
+  $("headline").textContent = filtered ? `משימות שמתאימות לסינון: ${visible.length}` : headline();
+  $("assignee").replaceChildren(...options([["", "כל האחראים"], ...assignees], filters.assignee_id));
+  const mine = document.querySelector(".mine input");
+  if (mine) mine.checked = filters.assignee_id === me.sub;
+
+  $("board").replaceChildren(...shown.map((status) => {
+    const list = visible.filter((task) => task.status === status);
+    return h("section", { className: "lane", style: `--c:var(--${status})`, ariaLabel: STATUS[status].name },
+      h("div", { className: "lane-head" }, h("h2", {}, STATUS[status].name, h("span", {}, String(list.length))), h("p", {}, STATUS[status].hint)),
+      h("div", { className: "cards", "data-status": status },
+        list.length ? list.map((task) => card(task, task.id === movedId)) : h("p", { className: "empty" }, emptyText(status, filtered))));
+  }));
+  for (const list of document.querySelectorAll(".cards")) list.scrollTop = scroll[list.dataset.status] || 0;
+}
+
+function emptyText(status, filtered) {
+  if (filtered) return "אין כאן משימות שמתאימות לסינון";
+  if (status === "open") return isRole("admin") ? "אין משימות שמחכות. אפשר להוסיף משימה חדשה" : "אין כרגע משימות פנויות";
+  return { in_progress: "אף משימה לא בעבודה", done: "אין מה לאשר כרגע", closed: "המשימה הראשונה שתאושר תופיע כאן" }[status];
+}
+
+function priority(level) {
+  const height = { low: 1, medium: 2, high: 3 }[level];
+  return h("span", { className: `priority ${level}` },
+    h("i", { ariaHidden: "true" }, [1, 2, 3].map((step) => h("b", { className: step <= height ? "on" : "" }))), `עדיפות ${PRIORITY[level]}`);
+}
+
+function card(task, arrived) {
+  return h("article", { className: arrived ? "card arrived" : "card", "data-task": task.id },
+    h("button", { className: "card-title", onclick: () => run(null, () => showTask(task)) }, task.title),
+    h("div", { className: "meta" }, h("span", {}, task.project_name), priority(task.priority),
+      task.due_date && h("span", { className: isLate(task) ? "late" : "" }, `${isLate(task) ? "באיחור, " : "עד "}${showDate(task.due_date)}`)),
+    (task.assignee_name || nextStep(task)) && h("div", { className: "card-foot" }, person(task.assignee_name), stepButton(task)));
+}
+
+function person(name) {
+  return name ? h("span", { className: "person" }, h("span", { className: "avatar", ariaHidden: "true" }, initials(name)), name) : h("span");
+}
+
+// הצעד הבא שמותר למשתמש. גם השרת בודק את זה, וכאן רק מחליטים איזה כפתור להציג
+function nextStep(task) {
+  if (task.project_closed) return null;
+  if (isRole("developer") && task.status === "open") return ["take", "לקחת לעבודה", "המשימה אצלך. בהצלחה!"];
+  if (isRole("developer") && task.status === "in_progress" && task.assignee_id === Number(me.sub)) return ["finish", "סיימתי", "כל הכבוד! המשימה נשלחה לאישור"];
+  if (isRole("admin") && task.status === "done") return ["approve", "אישור וסגירה", "המשימה אושרה ונסגרה"];
+  return null;
+}
+
+function stepButton(task) {
+  const step = nextStep(task);
+  if (!step) return null;
+  const [action, label, message] = step;
+  return h("button", { className: "btn main", onclick: (event) => run(event.currentTarget, async () => {
+    try { await api("PATCH", `/tasks/${task.id}/${action}`); }
+    catch (error) { if (token) await refreshBoard(); throw error; } // ייתכן שמישהו אחר הקדים
+    if (dialog.open) dialog.close();
+    toast(message);
+    if (action === "approve") confetti();
+    await refreshBoard(task.id);
+  }) }, label);
+}
+
+/* ==================== פרטי משימה והערות ==================== */
+
+async function showTask(task) {
+  const comments = h("div", { className: "comments" });
+  const draw = (list) => {
+    comments.replaceChildren(...(list.length
+      ? list.map((comment) => h("div", { className: "comment" }, comment.content, h("small", {}, h("bdi", {}, comment.author_name || "משתמש שנמחק"), `, ${showTime(comment.created_at)}`)))
+      : [h("p", { className: "empty" }, "עוד אין הערות")]));
+    comments.scrollTop = comments.scrollHeight;
+  };
+  const list = await api("GET", `/tasks/${task.id}/comments`);
+
+  const say = isRole("developer", "admin") && h("form", { className: "say" },
+    h("input", { name: "content", placeholder: "הערה חדשה", ariaLabel: "הערה חדשה", required: true, maxLength: 2000, autocomplete: "off" }),
+    h("button", { className: "btn" }, "שליחה"));
+  if (say) say.addEventListener("submit", (event) => {
+    event.preventDefault();
+    run(say.querySelector("button"), async () => {
+      draw(await api("POST", `/tasks/${task.id}/comments`, { content: say.content.value.trim() }));
+      say.reset();
+    });
+  });
+
+  const canEdit = isRole("admin") && !task.project_closed && ["open", "in_progress"].includes(task.status);
+  openDialog(h("div", { className: "sheet" },
+    h("h2", {}, task.title),
+    h("div", { className: "meta" }, h("span", {}, task.project_name), h("span", {}, STATUS[task.status].name), priority(task.priority),
+      task.due_date && h("span", { className: isLate(task) ? "late" : "" }, `יעד: ${showDate(task.due_date)}`)),
+    h("p", { className: "desc" }, task.description || "אין תיאור למשימה"),
+    h("div", { className: "meta" }, h("span", {}, `נוצרה: ${showTime(task.created_at)}`), task.closed_at && h("span", {}, `נסגרה: ${showTime(task.closed_at)}`)),
+    task.assignee_name && person(task.assignee_name),
+    h("h3", {}, "הערות"), comments, say,
+    h("div", { className: "actions" }, stepButton(task),
+      canEdit && h("button", { className: "btn", onclick: () => taskForm(task) }, "עריכה"),
+      h("button", { className: "btn", onclick: () => dialog.close() }, "סגירת החלון"))));
+  draw(list);
+}
+
+function taskForm(task) {
+  const openProjects = projects.filter((project) => !project.is_closed);
+  if (!task && !openProjects.length) { toast("אין פרויקט פתוח. קודם צריך ליצור פרויקט", true); return go("projects"); }
+  formDialog(task ? "עריכת משימה" : "משימה חדשה", [
+    !task && h("label", { className: "field" }, "פרויקט", h("select", { name: "project_id" }, options(openProjects.map((project) => [project.id, project.name]), filters.project))),
+    h("label", { className: "field" }, "כותרת", h("input", { name: "title", required: true, minLength: 2, maxLength: 150, value: task?.title || "", autocomplete: "off" })),
+    h("label", { className: "field" }, "תיאור", h("textarea", { name: "description", maxLength: 4000, value: task?.description || "" })),
+    h("div", { className: "pair" },
+      h("label", { className: "field" }, "עדיפות", h("select", { name: "priority" }, options(Object.entries(PRIORITY), task?.priority || "medium"))),
+      h("label", { className: "field" }, "תאריך יעד", h("input", { name: "due_date", type: "date", value: task?.due_date || "" }))),
+  ], task ? "שמירת השינויים" : "הוספת המשימה", async (data) => {
+    data.due_date = data.due_date || null;
+    if (!task) data.project_id = Number(data.project_id);
+    const saved = task ? await api("PUT", `/tasks/${task.id}`, data) : await api("POST", "/tasks", data);
+    dialog.close();
+    toast(task ? "השינויים נשמרו" : "המשימה נוספה");
+    if (view === "board") await refreshBoard(saved.id); else await go("board");
+  });
+}
+
+/* ==================== פרויקטים ==================== */
+
+async function showProjects() {
+  const [projectList, allTasks] = await Promise.all([api("GET", "/projects"), api("GET", "/tasks")]);
+  projects = projectList;
+  $("view").replaceChildren(
+    h("div", { className: "head" }, h("div", {}, h("h1", {}, "פרויקטים"), h("p", {}, isRole("admin") ? "סגירה שומרת את ההיסטוריה, מחיקה מסירה הכול" : "כל הפרויקטים במערכת")),
+      isRole("admin") && h("button", { className: "btn main", onclick: projectForm }, "פרויקט חדש")),
+    projects.length ? h("div", { className: "list" }, projects.map((project) => {
+      const own = allTasks.filter((task) => task.project_id === project.id);
+      const closed = own.filter((task) => task.status === "closed").length;
+      return h("div", { className: project.is_closed ? "row project shut" : "row project" },
+        h("div", {}, h("h3", {}, project.name, project.is_closed && h("span", { className: "tag" }, "סגור")), project.description && h("p", {}, project.description)),
+        h("div", {}, h("p", {}, own.length ? `נסגרו ${closed} מתוך ${own.length}` : "עוד אין משימות"),
+          h("div", { className: "bar" }, h("div", { style: `width:${own.length ? (closed / own.length) * 100 : 0}%` }))),
+        h("div", { className: "actions" },
+          h("button", { className: "btn", onclick: () => { filters = { project: String(project.id) }; go("board"); } }, "ללוח"),
+          isRole("admin") && h("button", { className: "btn", onclick: (event) => toggleProject(event.currentTarget, project) }, project.is_closed ? "פתיחה מחדש" : "סגירה"),
+          isRole("admin") && h("button", { className: "btn danger", onclick: () => deleteProject(project, own.length) }, "מחיקה")));
+    })) : h("p", { className: "empty" }, isRole("admin") ? "עוד אין פרויקטים. אפשר ליצור את הראשון" : "עוד אין פרויקטים"));
+}
+
+function toggleProject(button, project) {
+  const reopen = () => run(button, async () => {
+    await api("PATCH", `/projects/${project.id}/reopen`);
+    toast("הפרויקט נפתח מחדש");
+    await showProjects();
+  });
+  if (project.is_closed) return reopen();
+  confirmDialog(`לסגור את ${project.name}?`, "אי אפשר יהיה להוסיף לו משימות או להתקדם בקיימות. ההיסטוריה נשמרת, ואפשר לפתוח אותו מחדש.", "סגירת הפרויקט", async () => {
+    await api("PATCH", `/projects/${project.id}/close`);
+    toast("הפרויקט נסגר");
+    await showProjects();
+  });
+}
+
+function deleteProject(project, taskCount) {
+  const text = taskCount ? `יחד איתו יימחקו כל המשימות שלו (${taskCount}) וההערות שלהן.` : "אין בו משימות.";
+  confirmDialog(`למחוק את ${project.name}?`, `${text} אי אפשר לבטל את המחיקה.`, "מחיקת הפרויקט", async () => {
+    await api("DELETE", `/projects/${project.id}`);
+    toast("הפרויקט נמחק");
+    await showProjects();
+  });
+}
+
+function projectForm() {
+  formDialog("פרויקט חדש", [
+    h("label", { className: "field" }, "שם", h("input", { name: "name", required: true, maxLength: 100, autocomplete: "off" })),
+    h("label", { className: "field" }, "תיאור", h("textarea", { name: "description", maxLength: 1000 })),
+  ], "יצירת הפרויקט", async (data) => {
+    data.name = data.name.trim();
+    if (!data.name) throw new Error("יש למלא שם לפרויקט");
+    await api("POST", "/projects", data);
+    dialog.close();
+    toast("הפרויקט נוצר");
+    await showProjects();
+  });
+}
+
+/* ==================== דוח ==================== */
+
+async function showReport() {
+  const report = await api("GET", "/reports");
+  const hours = report.average_close_hours;
+  const time = hours === null ? null : hours < 1 ? `${Math.round(hours * 60)} דקות` : hours < 48 ? `${hours.toFixed(1)} שעות` : `${(hours / 24).toFixed(1)} ימים`;
+  const statuses = Object.keys(STATUS).filter((status) => report.by_status[status]);
+  $("view").replaceChildren(
+    h("div", { className: "head" }, h("h1", {}, "איפה המשימות עומדות")),
+    report.total_tasks ? h("div", { className: "report" },
+      h("p", {}, "משימות במערכת: ", h("strong", { "data-count": report.total_tasks }, String(report.total_tasks)),
+        ". פתוחות: ", h("strong", { "data-count": report.open_tasks }, String(report.open_tasks)), ". ",
+        time ? ["זמן הסגירה הממוצע: ", h("strong", {}, time), "."] : "עוד לא נסגרה אף משימה, ולכן אין ממוצע זמן סגירה."),
+      h("div", { className: "split", role: "img", ariaLabel: "חלוקת המשימות לפי סטטוס" }, statuses.map((status) => h("div", { style: `--c:var(--${status});flex:${report.by_status[status]}` }))),
+      h("div", { className: "legend" }, statuses.map((status) => h("span", { style: `--c:var(--${status})` }, h("i"), `${STATUS[status].name}: ${report.by_status[status]} (${Math.round((report.by_status[status] / report.total_tasks) * 100)}%)`))))
+      : h("p", { className: "empty" }, "הדוח יתמלא כשתהיה משימה ראשונה"));
+  if (!reducedMotion()) document.querySelectorAll("[data-count]").forEach(countUp);
+}
+
+function countUp(element) {
+  const goal = Number(element.dataset.count);
+  const start = performance.now();
+  (function frame(now) {
+    const progress = Math.max(0, Math.min((now - start) / 700, 1));
+    element.textContent = Math.round(goal * (1 - (1 - progress) ** 3));
+    if (progress < 1) requestAnimationFrame(frame);
+  })(start);
+}
+
+/* ==================== משתמשים ==================== */
+
+async function showUsers() {
+  const users = await api("GET", "/users");
+  $("view").replaceChildren(
+    h("div", { className: "head" }, h("div", {}, h("h1", {}, "משתמשים"), h("p", {}, `רשומים במערכת: ${users.length}`)),
+      h("button", { className: "btn main", onclick: () => userForm() }, "משתמש חדש")),
+    h("div", { className: "list" }, users.map((user) => {
+      const self = user.id === Number(me.sub);
+      return h("div", { className: "row user" },
+        h("div", { className: "person" }, h("span", { className: "avatar", ariaHidden: "true" }, initials(user.full_name)),
+          h("div", {}, h("h3", {}, user.full_name), h("p", { dir: "ltr", style: "text-align:right" }, user.username))),
+        h("span", {}, self ? `${ROLE[user.role]} (המשתמש שלך)` : ROLE[user.role]),
+        h("div", { className: "actions" },
+          h("button", { className: "btn", onclick: () => userForm(user) }, "עריכה"),
+          !self && h("button", { className: "btn danger", onclick: () => confirmDialog(`למחוק את ${user.full_name}?`,
+            "המשימות שבעבודה אצלו יחזרו להמתנה, וההערות שלו יישארו בלי שם. אי אפשר לבטל את המחיקה.", "מחיקת המשתמש", async () => {
+              await api("DELETE", `/users/${user.id}`);
+              assignees.delete(user.id);
+              toast("המשתמש נמחק");
+              await showUsers();
+            }) }, "מחיקה")));
+    })));
+}
+
+function userForm(user) {
+  formDialog(user ? "עריכת משתמש" : "משתמש חדש", [
+    !user && h("label", { className: "field" }, "שם משתמש", h("input", { name: "username", required: true, dir: "ltr", autocomplete: "off" }), h("small", {}, "3-30 תווים: אותיות קטנות באנגלית, ספרות או קו תחתון")),
+    h("label", { className: "field" }, "שם מלא", h("input", { name: "full_name", required: true, minLength: 2, maxLength: 80, value: user?.full_name || "", autocomplete: "off" })),
+    !user && h("label", { className: "field" }, "סיסמה", h("input", { name: "password", type: "password", required: true, minLength: 8, maxLength: 36, dir: "ltr", autocomplete: "new-password" }), h("small", {}, "8 עד 36 תווים")),
+    h("label", { className: "field" }, "הרשאה", h("select", { name: "role" }, options(Object.entries(ROLE), user?.role || "developer")),
+      user && h("small", {}, "הרשאה חדשה נכנסת לתוקף בהתחברות הבאה של המשתמש")),
+  ], user ? "שמירת השינויים" : "הוספת המשתמש", async (data) => {
+    if (user) await api("PUT", `/users/${user.id}`, data); else await api("POST", "/users", data);
+    dialog.close();
+    toast(user ? "השינויים נשמרו" : "המשתמש נוסף");
+    await showUsers();
+  });
+}
+
+/* ==================== ניווט והפעלה ==================== */
+
+const VIEWS = {
+  board: { name: "לוח", show: showBoard }, projects: { name: "פרויקטים", show: showProjects },
+  report: { name: "דוח", show: showReport }, users: { name: "משתמשים", show: showUsers, role: "admin" },
+};
+
+async function go(name) {
+  view = name;
+  for (const button of $("nav").children) {
+    if (button.dataset.view === name) button.setAttribute("aria-current", "page"); else button.removeAttribute("aria-current");
+  }
+  await run(null, VIEWS[name].show);
+}
+
+function logout(message = "") {
+  token = null;
+  me = null;
+  storage.remove("token");
+  if (dialog.open) dialog.close();
+  $("view").replaceChildren();
+  $("app").hidden = true;
+  $("login").hidden = false;
+  $("login-error").textContent = message;
+  $("login-form").username.focus();
+}
+
+async function start() {
+  me = token && readToken();
+  if (!me) return logout();
+  filters = {};
+  assignees = new Map();
+  $("login").hidden = true;
+  $("app").hidden = false;
+  $("me").replaceChildren(h("bdi", {}, me.username), ` (${ROLE[me.role]})`);
+  $("nav").replaceChildren(...Object.entries(VIEWS).filter(([, item]) => !item.role || isRole(item.role))
+    .map(([name, item]) => h("button", { "data-view": name, onclick: () => { filters = {}; go(name); } }, item.name)));
+  await run(null, async () => { projects = await api("GET", "/projects"); });
+  if (me) await go("board");
+}
+
+$("login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.target;
+  const button = form.querySelector("button");
+  button.disabled = true;
+  $("login-error").textContent = "";
+  try {
+    await login(form.username.value.trim(), form.password.value);
+    form.reset();
+    await start();
+  } catch (error) {
+    $("login-error").textContent = error instanceof TypeError ? "אין חיבור לשרת. כדאי לבדוק שהוא פועל" : error.message;
+  } finally { button.disabled = false; }
+});
+$("logout").addEventListener("click", () => logout());
+
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("theme").textContent = dark ? "מצב בהיר" : "מצב כהה";
+  storage.set("theme", dark ? "dark" : "light");
+}
+$("theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme !== "dark"));
+setTheme(storage.get("theme") === "dark");
+
+// הפתעה קטנה: חמש לחיצות על שם המערכת
+let clicks = 0;
+$("brand").addEventListener("click", () => {
+  if (++clicks % 5 === 0) { confetti(); toast("מצאת את ההפתעה!"); } else if (view !== "board") go("board");
+});
+
+// קיצורי מקלדת: / לחיפוש, N למשימה חדשה
+document.addEventListener("keydown", (event) => {
+  if (!me || dialog.open || event.ctrlKey || event.metaKey || event.altKey || event.target.matches("input, select, textarea")) return;
+  if (event.code === "Slash" && $("search")) { event.preventDefault(); $("search").focus(); }
+  if (event.code === "KeyN" && isRole("admin")) { event.preventDefault(); taskForm(); }
+});
+
+start();
+</script>
+</body>
+</html>
