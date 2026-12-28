@@ -45,3 +45,36 @@ async def add(task):
         row = await cursor.fetchone()
         await conn.commit()
     return await get_by_id(row.id)
+
+
+async def update(sql, *params):
+    async with open_connection() as conn:
+        cursor = await conn.execute(sql, *params)
+        await conn.commit()
+        return cursor.rowcount == 1
+
+
+async def take(task_id, user_id):
+    return await update(
+        """UPDATE tasks SET status = 'in_progress', assignee_id = ?
+           WHERE id = ? AND status = 'open'""",
+        user_id,
+        task_id,
+    )
+
+
+async def finish(task_id, user_id):
+    return await update(
+        """UPDATE tasks SET status = 'done'
+           WHERE id = ? AND assignee_id = ? AND status = 'in_progress'""",
+        task_id,
+        user_id,
+    )
+
+
+async def approve(task_id):
+    return await update(
+        """UPDATE tasks SET status = 'closed', closed_at = SYSUTCDATETIME()
+           WHERE id = ? AND status = 'done'""",
+        task_id,
+    )
