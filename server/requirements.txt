@@ -10,3 +10,5 @@ pandas
 numpy
 matplotlib
 ipykernel
+pytest
+httpx
